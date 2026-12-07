@@ -15,8 +15,7 @@ Plain HTML, CSS and JavaScript. No build step, no framework, no account or token
 | `overlays/scene.html` | Full-screen *starting soon*, *be right back* and *ending* scenes, each with its own motion (see below) |
 | `overlays/chat.html` | Live Twitch chat as RPG dialogue boxes, with emotes and typewriter text |
 | `overlays/alerts.html` | Sub, resub, gift sub, raid and cheer alerts with pixel icons and an 8-bit jingle |
-| `overlays/frame.html` | Simple pixel border round the game with a CRT look |
-| `overlays/counter.html` | Attempt counter for challenge runs, controlled from chat by you and your mods |
+| `overlays/frame.html` | Striped pixel border round the game with a NOW PLAYING bar, a stand for the PNGtuber and an optional info card |
 
 ![Chat and alerts](docs/chat-alerts.png)
 
@@ -75,6 +74,7 @@ This relies on OBS telling the page when the stream starts. Keep the browser sou
 | `hide` | common bots | Comma-separated names to ignore |
 | `typespeed` | `10` | Milliseconds per letter. `0` is instant |
 | `side` | left | `right` moves the column |
+| `width` | `440` | Column width in px, `200` to `800`. With the 4:3 (PS2) frame, `?side=right&width=264` fits the right-hand stripes |
 | `demo` | off | `1` shows fake messages |
 
 Messages starting with `!` are skipped, and messages deleted by moderators disappear from the overlay too.
@@ -92,58 +92,34 @@ Messages starting with `!` are skipped, and messages deleted by moderators disap
 
 ### Frame
 
-A 48px pixel border round the game: plum with light CRT scanlines, vignette and flicker, a light pixel line with notched corners next to the game, and a few small pixel stars twinkling on the border.
+A pixel border round the game, with a 48px margin all round (the title bar sits inside the top margin's own row): the same plum and violet stripes as the scenes, with light CRT scanlines, vignette and flicker, a pink pixel line with notched corners next to the game, a **> NOW PLAYING** title bar above it, and a few small pixel stars twinkling on the border.
 
 | Parameter | Default | Notes |
 | --- | --- | --- |
-| `stars` | `16` | Number of pixel stars on the border, `0` to `40` |
+| `title` | `NOW PLAYING` | Text on the left of the title bar, e.g. `?title=PS2%20NIGHT` |
+| `handle` | `its_Vasper` | Text on the right of the title bar. `?handle=` (empty) hides it |
+| `bar` | `1` | `0` hides the title bar and gives its row back to the game |
+| `stars` | `16` | Number of pixel stars on the border, `0` to `40`. With the title bar on, they skip the top side |
+| `avatar` | `left` | Pixel stand for the PNGtuber: `left`, `right`, or `0` to hide it. In 4:3 it sits in the side column; in 16:9 it sits under the game's corner |
+| `console`, `goal`, `rule` | none | Info card in the side column, only with wide sides (4:3). `console` is the tag on top (e.g. `PS2`), `goal` the main line (e.g. `First%20playthrough`), `rule` an optional second line. It sits on the avatar's side |
 | `crt` | border only | `full` also lays light scanlines over the game |
-| `left`, `right`, `top`, `bottom` | `48` | Border thickness per side in px, to line the window up with a capture already placed in OBS. Overrides `aspect` on that side |
-| `aspect` | none | Shape of the game window for captures that are not 16:9, e.g. `16:10` or `4:3`. The border stays 48px on the short sides and widens on the other two |
+| `left`, `right`, `top`, `bottom` | from `aspect` | Border thickness per side in px, to line the window up with a capture already placed in OBS. Overrides `aspect` on that side |
+| `aspect` | `16:9` | Shape of the game window, e.g. `4:3` for PS2 or `16:10`. The window is fitted inside the margin and centred. `fill` gives an edge-to-edge window that is not 16:9 |
 
-In OBS, put the frame source above the game capture, then right-click the game capture, choose **Transform → Edit Transform** and set **Position** to `48, 27` and **Size** to `1824 x 1026` (bounding box off). The border trims about 21px off the top and bottom of the game.
+In OBS, put the frame source above the game capture, then right-click the game capture, choose **Transform → Edit Transform** and set **Position** to `124, 92` and **Size** to `1672 x 940` (bounding box off). This is the default 16:9 window, for games like Genshin Impact or Zenless Zone Zero, and nothing is cropped.
 
-For a game that is not 16:9, add `aspect` to the frame URL and fit the capture with a bounding box. For `?aspect=16:10`: **Position** `172, 48`, **Bounding Box Type** *Scale to inner bounds*, **Bounding Box Size** `1576 x 984`, **Alignment in Bounding Box** *Center*. Opened in a browser, the frame logs the window size and position for any `aspect` to the console.
+For a game that is not 16:9, add `aspect` to the frame URL and fit the capture with a bounding box. Most PS2 games are 4:3: with `?aspect=4:3` the window is `1252 x 940` at `334, 92`, which leaves wide striped sides with room for an avatar. For `?aspect=16:10`: **Position** `208, 92`, **Bounding Box Type** *Scale to inner bounds*, **Bounding Box Size** `1504 x 940`, **Alignment in Bounding Box** *Center*. Opened in a browser, the frame logs the window size and position for any `aspect` to the console.
 
-### Attempt counter
+#### PNGtuber
 
-A small box in a corner of the game that counts failed attempts at one goal, such as a Shiyu Defense floor or a Deadly Assault boss. Made for challenge series like *Element Lock: A-Rank Only*.
+The frame draws a small pixel stand for the avatar; the avatar itself comes from veadotube mini, so it still talks and blinks. In OBS, add a **Window Capture** of veadotube above the frame source, add a **Chroma Key** filter (green) and set **Scale Filtering** to **Point** so the pixel art stays sharp. Then place it on the stand:
 
-You and your moderators control it from Twitch chat, so you never leave the game:
-
-| Command | What it does |
-| --- | --- |
-| `!fail` | Adds one attempt |
-| `!unfail` | Takes one away, for mistakes |
-| `!clear` | Shows *CLEARED! in N attempts* (the winning try counts too), then goes back to 0 |
-| `!reset` | Back to 0 without the banner |
-| `!setfail 12` | Sets an exact number |
-
-Everyone else's commands are ignored. `!fail` has a short cooldown, so if you and a mod type it at the same time it only counts once. The count is saved for each goal, so it survives an OBS restart or a refreshed source.
-
-In a normal browser, or in OBS through **Interact** on the source, the keys `+`, `-`, `C` and `0` do the same.
-
-Example URL:
-
-```
-overlays/counter.html?element=physical&goal=Shiyu%20Defense&note=A-Rank%20only%20%C2%B7%20no%20swaps
-```
-
-| Parameter | Default | Notes |
+| Layout | Avatar position | Avatar size |
 | --- | --- | --- |
-| `channel` | `its_vasper` | Channel whose chat controls the counter |
-| `element` | none | `physical`, `electric`, `fire`, `ice` or `ether`. Sets the accent colour and the top line |
-| `goal` | none | What you are trying to beat, shown on the top line. Each goal keeps its own count |
-| `label` | `ATTEMPTS` | Big word above the rules line |
-| `note` | none | Short line under the label, e.g. the challenge rules |
-| `start` | saved count | Forces a starting number |
-| `corner` | `tr` | `tr`, `tl`, `br` or `bl` |
-| `gap` | `72` | Distance from the edges of the screen in px. `72` sits just inside the frame overlay |
-| `mods` | `1` | `0` lets only you control it |
-| `allow` | none | Extra usernames that may control it, comma-separated |
-| `cooldown` | `3` | Seconds between two `!fail` counts |
-| `clearsecs` | `8` | How long the CLEARED banner stays |
-| `demo` | off | `1` fails a few times and clears, on a loop. Never touches the saved count |
+| 16:9 (Genshin, ZZZ) | `100, 792` | `256 x 256` |
+| 4:3 (PS2) | `40, 764` | `256 x 256` |
+
+On the left by default, because Genshin and ZZZ keep their skill buttons bottom-right. With `?avatar=right`, the frame logs the new position to the console.
 
 ## How it works
 
@@ -168,8 +144,7 @@ vasper-overlays/
 │   ├── scene.html
 │   ├── chat.html
 │   ├── alerts.html
-│   ├── frame.html
-│   └── counter.html
+│   └── frame.html
 ├── shared/
 │   ├── crt.css           palette, pixel box, scanlines
 │   ├── fonts/            bundled pixel fonts + licences
