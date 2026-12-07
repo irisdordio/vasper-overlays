@@ -92,7 +92,7 @@ Messages starting with `!` are skipped, and messages deleted by moderators disap
 
 ### Frame
 
-A pixel border round the game, with a 48px margin all round (the title bar sits inside the top margin's own row): the same plum and violet stripes as the scenes, with light CRT scanlines, vignette and flicker, a pink pixel line with notched corners next to the game, a **> NOW PLAYING** title bar above it, and a few small pixel stars twinkling on the border.
+A pixel border round the game, with a margin all round (64px above the title bar and under the game for 16:9, 48px for other shapes): the same plum and violet stripes as the scenes, with light CRT scanlines, vignette and flicker, a pink pixel line with notched corners next to the game, a **> NOW PLAYING** title bar above it, and a few small pixel stars twinkling on the border.
 
 | Parameter | Default | Notes |
 | --- | --- | --- |
@@ -102,11 +102,12 @@ A pixel border round the game, with a 48px margin all round (the title bar sits 
 | `stars` | `16` | Number of pixel stars on the border, `0` to `40`. With the title bar on, they skip the top side |
 | `avatar` | `left` | Pixel stand for the PNGtuber: `left`, `right`, or `0` to hide it. In 4:3 it sits in the side column; in 16:9 it sits under the game's corner |
 | `console`, `goal`, `rule` | none | Info card in the side column, only with wide sides (4:3). `console` is the tag on top (e.g. `PS2`), `goal` the main line (e.g. `First%20playthrough`), `rule` an optional second line. It sits on the avatar's side |
+| `my` | `64` for 16:9, `48` otherwise | Margin above the title bar and under the game, in px |
 | `crt` | border only | `full` also lays light scanlines over the game |
 | `left`, `right`, `top`, `bottom` | from `aspect` | Border thickness per side in px, to line the window up with a capture already placed in OBS. Overrides `aspect` on that side |
 | `aspect` | `16:9` | Shape of the game window, e.g. `4:3` for PS2 or `16:10`. The window is fitted inside the margin and centred. `fill` gives an edge-to-edge window that is not 16:9 |
 
-In OBS, put the frame source above the game capture, then right-click the game capture, choose **Transform → Edit Transform** and set **Position** to `124, 92` and **Size** to `1672 x 940` (bounding box off). This is the default 16:9 window, for games like Genshin Impact or Zenless Zone Zero, and nothing is cropped.
+In OBS, put the frame source above the game capture, then right-click the game capture, choose **Transform → Edit Transform** and set **Position** to `152, 108` and **Size** to `1616 x 908` (bounding box off). This is the default 16:9 window, for games like Genshin Impact or Zenless Zone Zero, and nothing is cropped.
 
 For a game that is not 16:9, add `aspect` to the frame URL and fit the capture with a bounding box. Most PS2 games are 4:3: with `?aspect=4:3` the window is `1252 x 940` at `334, 92`, which leaves wide striped sides with room for an avatar. For `?aspect=16:10`: **Position** `208, 92`, **Bounding Box Type** *Scale to inner bounds*, **Bounding Box Size** `1504 x 940`, **Alignment in Bounding Box** *Center*. Opened in a browser, the frame logs the window size and position for any `aspect` to the console.
 
@@ -116,7 +117,7 @@ The frame draws a small pixel stand for the avatar; the avatar itself comes from
 
 | Layout | Avatar position | Avatar size |
 | --- | --- | --- |
-| 16:9 (Genshin, ZZZ) | `100, 792` | `256 x 256` |
+| 16:9 (Genshin, ZZZ) | `128, 776` | `256 x 256` |
 | 4:3 (PS2) | `40, 764` | `256 x 256` |
 
 On the left by default, because Genshin and ZZZ keep their skill buttons bottom-right. With `?avatar=right`, the frame logs the new position to the console.
