@@ -8,9 +8,10 @@
   <style>
     /* Gameplay frame: a striped pixel border with a NOW PLAYING title bar
        and a CRT look, matching the channel's TikTok layout.
-       Default (16:9 games like Genshin or ZZZ): the game window is 1672x940
-       at (124, 92), with a 48px margin above the title bar. In OBS, put the
-       game capture under this source at position 124, 92 and size 1672 x 940.
+       Default (16:9 games like Genshin or ZZZ): the game window is 1616x908
+       at (152, 108), with a 64px margin above the title bar and under the game.
+       In OBS, put the game capture under this source at position 152, 108 and
+       size 1616 x 908.
        ?aspect=4:3 (PS2) gives a 1252x940 window at (334, 92); 16:10, 21:9, 1.6...
        work too. ?aspect=fill brings back the old edge-to-edge window.
        ?left= ?right= ?top= ?bottom= set each side's border in px directly. */
@@ -172,9 +173,13 @@
     const snap = (n) => Math.round(n / 4) * 4;
     const M = 48;
     const BAR = param("bar", "1") !== "0" ? 44 : 0;   // 36px bar + 8px gap above the game
-    const boxW = 1920 - 2 * M, boxH = 1080 - 2 * M - BAR;
-    let W = boxW, H = boxH;
     const raw = param("aspect", "16:9");
+    /* Top/bottom margin: 64px for 16:9 games so the window does not look squeezed
+       between the bar and the bottom edge, 48px for other shapes. ?my= overrides it */
+    const myDefault = raw === "16:9" ? 64 : 48;
+    const MY = Math.min(160, Math.max(24, Number(param("my", String(myDefault))) || myDefault));
+    const boxW = 1920 - 2 * M, boxH = 1080 - 2 * MY - BAR;
+    let W = boxW, H = boxH;
     if (raw !== "fill") {
       const [a, b] = raw.split(/[:x/]/).map(Number);
       const ratio = b ? a / b : a;
@@ -183,7 +188,7 @@
         else H = snap(W / ratio);
       }
     }
-    let L = (1920 - W) / 2, T = M + BAR + snap((boxH - H) / 2), R = L, Bm = 1080 - T - H;
+    let L = (1920 - W) / 2, T = MY + BAR + snap((boxH - H) / 2), R = L, Bm = 1080 - T - H;
     /* ?left= ?right= ?top= ?bottom=: border thickness per side in px, to line
        the window up with a capture that is already placed in OBS */
     const sideParam = (name, fallback) => {
