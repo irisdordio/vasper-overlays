@@ -6,24 +6,28 @@
   <title>Vasper Frame</title>
   <link rel="stylesheet" href="../shared/crt.css?v=8">
   <style>
-    /* Gameplay frame: a simple pixel border with a CRT look.
-       Default (16:9 games): the game window is 1824x984 at (48, 48). In OBS,
-       put the game capture under this source at position 48, 27 and size
-       1824 x 1026; the border trims about 21px off its top and bottom edges.
-       ?aspect=16:10 (or 4:3, 21:9, 1.6...) resizes the window to that shape,
-       keeping a 48px border on the short sides and widening the other two.
+    /* Gameplay frame: a striped pixel border with a NOW PLAYING title bar
+       and a CRT look, matching the channel's TikTok layout.
+       Default (16:9 games like Genshin or ZZZ): the game window is 1672x940
+       at (124, 92), with a 48px margin above the title bar. In OBS, put the
+       game capture under this source at position 124, 92 and size 1672 x 940.
+       ?aspect=4:3 (PS2) gives a 1252x940 window at (334, 92); 16:10, 21:9, 1.6...
+       work too. ?aspect=fill brings back the old edge-to-edge window.
        ?left= ?right= ?top= ?bottom= set each side's border in px directly. */
-    :root { --l: 48px; --t: 48px; --r: 48px; --bm: 48px; }
+    :root {
+      --l: 48px; --t: 48px; --r: 48px; --bm: 48px;
+    }
 
-    /* Border fill: plum with scanlines and a soft CRT vignette, cut out
-       in the middle so nothing here ever touches the game */
+    /* Border fill: the same plum/violet stripes as the scenes, with scanlines
+       and a soft CRT vignette,
+       cut out in the middle so nothing here ever touches the game */
     .border {
       position: absolute;
       inset: 0;
       background:
         repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.22) 3px, rgba(0, 0, 0, 0) 4px),
         radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.35) 100%),
-        var(--plum);
+        repeating-linear-gradient(-30deg, var(--plum) 0 48px, var(--violet) 48px 96px, var(--plum) 96px 144px, #7a3aa8 144px 192px);
       clip-path: path(evenodd, "M0 0H1920V1080H0Z M48 48H1872V1032H48Z");   /* replaced by the script for ?aspect= */
       animation: frame-flicker 5s infinite steps(1);
     }
@@ -35,16 +39,48 @@
       83%      { opacity: 1; }
     }
 
-    /* Pixel line round the game, with notched corners like the chat boxes */
+    /* Pink pixel line round the game, notched corners like the chat boxes,
+       with a dark line outside it so it reads on the stripes */
     .window {
       position: absolute;
       inset: var(--t) var(--r) var(--bm) var(--l);
       box-shadow:
-        0 calc(var(--px) * -1) 0 0 var(--paper),
-        0 var(--px) 0 0 var(--paper),
-        calc(var(--px) * -1) 0 0 0 var(--paper),
-        var(--px) 0 0 0 var(--paper);
+        0 calc(var(--px) * -1) 0 0 var(--pink),
+        0 var(--px) 0 0 var(--pink),
+        calc(var(--px) * -1) 0 0 0 var(--pink),
+        var(--px) 0 0 0 var(--pink),
+        0 0 0 calc(var(--px) * 2) var(--ink);
     }
+
+    /* SNES-style title bar sitting on top of the game window */
+    .bar {
+      position: absolute;
+      left: var(--l);
+      right: var(--r);
+      top: calc(var(--t) - 44px);
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: var(--ink);
+      box-shadow: 0 0 0 var(--px) var(--ink), inset 0 calc(var(--px) * -1) 0 0 var(--blue);
+      font-family: var(--font-display);
+      font-size: 16px;
+      line-height: 1;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+    .bar[hidden] { display: none; }
+    .bar__right { display: flex; align-items: center; gap: 16px; color: var(--paper); }
+    .bar__dots { display: flex; gap: 8px; }
+    .bar__dots i {
+      width: 12px; height: 12px;
+      box-shadow: var(--px) var(--px) 0 var(--ink);
+    }
+    .bar__dots i:nth-child(1) { background: var(--pink); }
+    .bar__dots i:nth-child(2) { background: var(--cyan); }
+    .bar__dots i:nth-child(3) { background: var(--paper); }
 
     /* Small pixel stars scattered over the border, twinkling slowly */
     .star {
@@ -57,12 +93,70 @@
       0%, 100% { opacity: 0; }
       50%      { opacity: 0.7; }
     }
+    /* Pixel stand for the PNGtuber (veadotube capture placed on it in OBS),
+       like the platform in the TikTok layout */
+    .stand {
+      position: absolute;
+      width: 256px;
+      height: 12px;
+      background: var(--ink);
+      box-shadow:
+        inset 0 var(--px) 0 0 var(--pink),
+        0 0 0 var(--px) var(--ink),
+        var(--px) calc(var(--px) * 2) 0 var(--px) rgba(0, 0, 0, 0.45);
+    }
+    .stand[hidden] { display: none; }
+    /* Info card for wide side columns (4:3 games): console tag on the top edge,
+       like the name tags in the chat, then the goal and an optional rule line */
+    .info {
+      position: absolute;
+      width: 256px;
+      padding: 28px 18px 16px;
+    }
+    .info[hidden] { display: none; }
+    .info__tag {
+      position: absolute;
+      top: -16px;
+      left: 12px;
+      padding: 6px 10px;
+      background: var(--ink);
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: var(--pink);
+      box-shadow: 0 0 0 var(--px) var(--pink);
+    }
+    .info__goal {
+      font-family: var(--font-body);
+      font-size: 30px;
+      line-height: 1.05;
+      color: var(--paper);
+      overflow-wrap: anywhere;
+    }
+    .info__rule {
+      margin-top: 10px;
+      font-family: var(--font-body);
+      font-size: 24px;
+      line-height: 1.05;
+      color: var(--cyan);
+      overflow-wrap: anywhere;
+    }
+    .info__rule:empty, .info__tag:empty { display: none; }
   </style>
 </head>
 <body>
   <div class="border" aria-hidden="true"></div>
   <div class="window" aria-hidden="true"></div>
   <div id="stars" aria-hidden="true"></div>
+  <div class="bar" id="bar" aria-hidden="true">
+    <span><span aria-hidden="true">&gt; </span><span id="bar-title">NOW PLAYING</span></span>
+    <span class="bar__right"><span id="bar-handle">its_Vasper</span><span class="bar__dots"><i></i><i></i><i></i></span></span>
+  </div>
+  <div class="stand" id="stand" aria-hidden="true" hidden></div>
+  <div class="info pixel-box" id="info" aria-hidden="true" hidden>
+    <span class="info__tag" id="info-tag"></span>
+    <div class="info__goal" id="info-goal"></div>
+    <div class="info__rule" id="info-rule"></div>
+  </div>
   <!-- ?crt=full: light scanlines over the game too -->
   <div class="crt" id="crt" aria-hidden="true" hidden></div>
 
@@ -71,13 +165,17 @@
     import * as stageSetup from "../shared/stage.js?v=8";
     try { (stageSetup.setupStage || stageSetup.fitStage)?.(); } catch (e) { console.warn("stage setup skipped", e); }
 
-    /* Window shape. Default leaves an even 48px border; ?aspect= fits a game
-       window of that shape inside the same 48px margin, centred, on the 4px grid */
+    /* Window shape. The game window is a true 16:9 by default (?aspect= for other
+       shapes, ?aspect=fill for the old edge-to-edge window), fitted inside a 48px
+       margin and centred, on the 4px grid. When the title bar is on, it gets its own
+       row at the top, so there is the same 48px margin above the bar as round the rest */
     const snap = (n) => Math.round(n / 4) * 4;
     const M = 48;
-    let W = 1920 - 2 * M, H = 1080 - 2 * M;
-    const raw = param("aspect", "");
-    if (raw) {
+    const BAR = param("bar", "1") !== "0" ? 44 : 0;   // 36px bar + 8px gap above the game
+    const boxW = 1920 - 2 * M, boxH = 1080 - 2 * M - BAR;
+    let W = boxW, H = boxH;
+    const raw = param("aspect", "16:9");
+    if (raw !== "fill") {
       const [a, b] = raw.split(/[:x/]/).map(Number);
       const ratio = b ? a / b : a;
       if (ratio > 0.5 && ratio < 4) {
@@ -85,7 +183,7 @@
         else H = snap(W / ratio);
       }
     }
-    let L = (1920 - W) / 2, T = (1080 - H) / 2, R = L, Bm = T;
+    let L = (1920 - W) / 2, T = M + BAR + snap((boxH - H) / 2), R = L, Bm = 1080 - T - H;
     /* ?left= ?right= ?top= ?bottom=: border thickness per side in px, to line
        the window up with a capture that is already placed in OBS */
     const sideParam = (name, fallback) => {
@@ -103,11 +201,25 @@
       `path(evenodd, "M0 0H1920V1080H0Z M${L} ${T}H${L + W}V${T + H}H${L}Z")`;
     console.info(`[frame] game window ${W}x${H} at ${L}, ${T}`);
 
-    /* Stars: a few per side, kept inside the border and on the 4px grid */
+    /* Title bar: ?title= sets the left text, ?handle= the right one (empty hides it),
+       ?bar=0 hides the bar. It needs a top border of at least 48px to fit */
+    const bar = document.getElementById("bar");
+    const showBar = BAR > 0 && T >= 48;
+    bar.hidden = !showBar;
+    if (showBar) {
+      document.getElementById("bar-title").textContent = param("title", "NOW PLAYING");
+      const handle = param("handle", "its_Vasper");
+      document.getElementById("bar-handle").textContent = handle;
+      document.getElementById("bar-handle").hidden = handle === "";
+    }
+
+    /* Stars: a few per side, kept inside the border and on the 4px grid.
+       With the title bar on, the top side is skipped so stars never sit on it */
     const count = Math.min(40, Math.max(0, Number(param("stars", "16"))));
     const colors = ["var(--paper)", "var(--pink-soft)", "var(--cyan)"];
+    const sides = showBar ? [1, 2, 3] : [0, 1, 2, 3];
     for (let i = 0; i < count; i++) {
-      const side = i % 4;   // top, right, bottom, left
+      const side = sides[i % sides.length];   // 0 top, 1 right, 2 bottom, 3 left
       const along = 80 + Math.random() * ((side % 2 ? 1080 : 1920) - 160);
       const B = [T, R, Bm, L][side];                  // this side's border thickness
       const across = 16 + Math.random() * (B - 32);   // stays clear of both edges of the border
@@ -128,6 +240,48 @@
       s.style.animationDuration = `${dur}s`;
       s.style.animationDelay = `${-Math.random() * dur}s`;
       document.getElementById("stars").appendChild(s);
+    }
+
+    /* PNGtuber stand: ?avatar=left (default), right, or 0 to hide it.
+       With a wide side column (4:3 games) it sits in that column, level with the
+       bottom of the game. With narrow sides (16:9) it sits in the bottom margin
+       under the game's corner, so the avatar overlaps that corner a little.
+       Bottom-left is the default because Genshin and ZZZ keep their skill
+       buttons bottom-right. The console logs where to put the avatar in OBS */
+    const avatarSide = param("avatar", "left");
+    if (avatarSide !== "0" && avatarSide !== "off") {
+      const SW = 256, AV = 256;
+      const right = avatarSide === "right";
+      const room = right ? R : L;
+      let sx, sy;
+      if (room >= SW + 48) {
+        sx = right ? 1920 - R + snap((R - SW) / 2) : snap((L - SW) / 2);
+        sy = T + H - 12;
+      } else {
+        sx = right ? 1920 - R - SW + 24 : L - 24;
+        sy = T + H + 16;
+      }
+      const stand = document.getElementById("stand");
+      stand.style.left = `${sx}px`;
+      stand.style.top = `${sy}px`;
+      stand.hidden = false;
+      console.info(`[frame] avatar: place the PNGtuber at ${sx}, ${sy - AV}, size ${SW} x ${AV}, standing on the bar`);
+    }
+
+    /* Info card: ?console=PS2&goal=First%20playthrough&rule=No%20guides.
+       Shown only when at least one is set and the side column is wide enough
+       (4:3 games), on the same side as the avatar stand, level with the top of the game */
+    const info = { tag: param("console", ""), goal: param("goal", ""), rule: param("rule", "") };
+    const infoRight = param("avatar", "left") === "right";
+    const infoRoom = infoRight ? R : L;
+    if ((info.tag || info.goal || info.rule) && infoRoom >= 256 + 48) {
+      const card = document.getElementById("info");
+      document.getElementById("info-tag").textContent = info.tag;
+      document.getElementById("info-goal").textContent = info.goal;
+      document.getElementById("info-rule").textContent = info.rule;
+      card.style.left = `${infoRight ? 1920 - R + snap((R - 256) / 2) : snap((L - 256) / 2)}px`;
+      card.style.top = `${T + 16}px`;
+      card.hidden = false;
     }
 
     if (param("crt") === "full") {

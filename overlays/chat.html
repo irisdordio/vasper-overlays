@@ -87,6 +87,9 @@
     const typeSpeed = Number(param("typespeed", "10"));   // ms per letter, 0 = instant
 
     if (param("side") === "right") document.body.classList.add("side-right");
+    /* ?width= narrows the column, e.g. 280 to fit the side column of the 4:3 (PS2) frame */
+    const colWidth = Number(param("width", ""));
+    if (colWidth >= 200 && colWidth <= 800) document.querySelector(".chat").style.width = `${colWidth}px`;
 
     const chat = document.getElementById("chat");
     const palette = ["#ff6fb5", "#4f9dff", "#9be7ff", "#ffc2e2", "#c99bff", "#ffd36f"];
